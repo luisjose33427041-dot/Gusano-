@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GUSANO WORLD • Mundo Abierto</title>
+<style>
+  :root {
+    --bg: #080b12;
+    --panel: #121826;
+    --accent: #00f5a0;
+    --accent2: #00d9f5;
+    --gold: #ffd700;
+    --danger: #ff3b5c;
+    --text: #f0f4f8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
+
+  .conn-pill {
+    position: fixed; top: 10px; right: 10px; z-index: 30;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+    background: rgba(11, 16, 27, 0.9); border: 1px solid rgba(0, 245, 160, 0.45); color: var(--accent);
+  }
+  .conn-pill.offline {
+    border-color: rgba(255, 59, 92, 0.5); color: var(--danger);
+  }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .conn-pill.offline .conn-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; z-index: 20; background: radial-gradient(circle at center, #141e33 0%, #070a10 100%); overflow-y: auto; }
+  .hidden { display: none !important; }
+
+  .card { background: var(--panel); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 24px; width: 100%; max-width: 410px; box-shadow: 0 24px 60px rgba(0,0,0,0.75); text-align: center; }
+  h1 { font-size: 1.9rem; font-weight: 900; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 18px; letter-spacing: 1px; }
+
+  input { width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #25304a; background: #0b101b; color: #fff; font-size: 1.05rem; text-align: center; outline: none; margin-bottom: 12px; transition: 0.2s; }
+  input:focus { border-color: var(--accent2); }
+
+  button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
+  button:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #051018; box-shadow: 0 6px 20px rgba(0, 245, 160, 0.25); }
+  .btn-secondary { background: #1f293d; color: #cbd5e1; margin-top: 10px; }
+
+  .custom-label { font-size: 0.78rem; color: #8a99b8; text-transform: uppercase; letter-spacing: 0.8px; margin: 8px 0 6px; font-weight: 700; }
+  .preview-box { background: #090d16; border-radius: 14px; padding: 8px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.06); }
+  #previewCanvas { width: 100%; height: 64px; display: block; }
+
+  .picker-grid { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pick-btn { padding: 6px 10px; border-radius: 10px; background: #0d1320; border: 2px solid #232e47; color: #e2e8f0; font-size: 0.82rem; font-weight: 700; cursor: pointer; width: auto; transition: 0.15s; }
+  .pick-btn.active { border-color: var(--accent); background: rgba(0, 245, 160, 0.14); color: #fff; transform: scale(1.06); }
+
+  .copy-name-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #080c14; border: 2px dashed var(--accent2); padding: 12px 14px; border-radius: 12px; margin: 14px 0; }
+  .copy-name-val { font-size: 1.15rem; font-weight: 900; color: var(--accent); word-break: break-all; }
+  .btn-mini-copy { width: auto; padding: 9px 13px; font-size: 0.82rem; border-radius: 9px; background: var(--accent2); color: #051018; }
+
+  /* HUD EN VIVO */
+  #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hudTop { position: fixed; top: 46px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; gap: 8px; flex-wrap: wrap; }
+  .hud-pill { background: rgba(11, 16, 27, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); padding: 8px 14px; border-radius: 14px; font-size: 0.86rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .bs-counter { color: var(--gold); font-size: 1.02rem; text-shadow: 0 0 10px rgba(255,215,0,0.4); }
+
+  #btnWithdraw { pointer-events: auto; background: linear-gradient(135deg, #ffd700, #ff9e00); color: #140d00; border: none; padding: 9px 14px; border-radius: 12px; font-weight: 900; font-size: 0.82rem; cursor: pointer; box-shadow: 0 0 18px rgba(255, 215, 0, 0.45); animation: pulseGold 1.6s infinite; }
+  #btnWithdraw.locked { background: #1e2638; color: #64748b; box-shadow: none; animation: none; cursor: not-allowed; }
+  @keyframes pulseGold { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+  #touchZone { position: fixed; inset: 0; z-index: 5; touch-action: none; }
+  #boostBtn { position: fixed; bottom: 26px; right: 26px; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle, rgba(0,245,160,0.45) 0%, rgba(0,217,245,0.15) 100%); border: 2px solid var(--accent); color: #fff; font-weight: 900; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; z-index: 8; touch-action: none; box-shadow: 0 0 20px rgba(0,245,160,0.25); }
+  #boostBtn:active, #boostBtn.active { transform: scale(0.92); background: rgba(0,245,160,0.75); color: #051018; }
+
+  .invoice-box { background: #080c14; border: 2px dashed var(--gold); padding: 16px; border-radius: 12px; margin: 16px 0; font-family: monospace; font-size: 1.35rem; font-weight: 900; color: var(--gold); letter-spacing: 2px; word-break: break-all; }
+  .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 8px; min-height: 18px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- BOTÓN / INDICADOR DE PRESENCIA EN VIVO -->
+<div id="connIndicator" class="conn-pill" title="Estado de conexión en tiempo real">
+  <span class="conn-dot"></span>
+  <span id="connText">ACTIVO</span>
+</div>
+
+<!-- PANTALLA DE INICIO -->
+<div id="screenStart" class="screen">
+  <div class="card">
+    <h1>GUSANO WORLD</h1>
+
+    <div id="stepName">
+      <input type="text" id="playerName" maxlength="16" placeholder="Escribe tu nombre">
+
+      <div class="preview-box">
+        <canvas id="previewCanvas" width="340" height="64"></canvas>
+      </div>
+
+      <div class="custom-label">Diseño / Bandera</div>
+      <div class="picker-grid" id="skinPicker"></div>
+
+      <div class="custom-label">Accesorio</div>
+      <div class="picker-grid" id="accPicker"></div>
+
+      <button class="btn-primary" id="btnSendRequest" onclick="requestEntry()">ENTRAR (500 Bs • 2 VIDAS)</button>
+    </div>
+
+    <div id="stepWaiting" class="hidden">
+      <p style="color:#9aa8c7; font-size:0.9rem;">Copia tu nombre y envíalo para que acepten tu entrada:</p>
+      <div class="copy-name-box">
+        <span class="copy-name-val" id="waitingNameDisplay">---</span>
+        <button type="button" class="btn-mini-copy" onclick="copyMyName()">COPIAR</button>
+      </div>
+      <div id="copyNameMsg" style="font-size:0.8rem; color:var(--accent); min-height:18px; margin-bottom:6px;"></div>
+      <p style="color:var(--gold); font-size:0.88rem; font-weight:700;">⏳ Esperando aprobación... Entrarás automáticamente al ser aceptado.</p>
+      <button type="button" class="btn-secondary" onclick="cancelMyRequest()">CANCELAR</button>
+    </div>
+
+    <div id="joinError" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- HUD MUNDO ABIERTO -->
+<div id="hudTop" class="hidden">
+  <div class="hud-pill">
+    <span>Saldo: <strong id="hudBs" class="bs-counter">0 Bs</strong></span>
+    <span>|</span>
+    <span>Vidas: <strong id="hudLives" style="color:#ff9e00">2</strong></span>
+    <span>|</span>
+    <span>Jugadores: <strong id="hudPlayers" style="color:var(--accent)">1</strong></span>
+  </div>
+  <button id="btnWithdraw" class="locked" onclick="withdrawNow()">RETIRAR (Mín. 1000 Bs)</button>
+</div>
+
+<canvas id="gameCanvas" class="hidden"></canvas>
+<div id="touchZone" class="hidden"></div>
+<div id="boostBtn" class="hidden">TURBO</div>
+
+<!-- PANTALLA FINAL -->
+<div id="screenEnd" class="screen hidden">
+  <div class="card">
+    <h1 id="endTitle">FIN DE PARTIDA</h1>
+    <p id="endSubtitle" style="color:#9aa8c7; margin:10px 0; font-size:0.95rem;"></p>
+
+    <div id="withdrawBox" class="hidden">
+      <div style="font-size:0.82rem; color:var(--gold); font-weight:800;">CÓDIGO DE RETIRO GENERADO</div>
+      <div class="invoice-box" id="withdrawCodeText">---</div>
+      <button class="btn-primary" onclick="copyWithdrawCode()">COPIAR CÓDIGO</button>
+      <div id="copyFeedback" style="font-size:0.82rem; color:var(--accent); margin-top:8px; min-height:18px;"></div>
+    </div>
+
+    <button class="btn-secondary" style="margin-top:14px;" onclick="location.reload()">VOLVER AL INICIO</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, update, onValue, runTransaction, onDisconnect, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBlMOvsDSQJA96ZDZYCNY3gXsTWXq7F2uU",
+  authDomain: "gusano-629e2.firebaseapp.com",
+  projectId: "gusano-629e2",
+  storageBucket: "gusano-629e2.firebasestorage.app",
+  messagingSenderId: "325841483553",
+  appId: "1:325841483553:web:89632bffb8c2a03cb07060",
+  databaseURL: "https://gusano-629e2-default-rtdb.firebaseio.com/"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const MAX_ACTIVE_PLAYERS = 90;
+const INITIAL_LIVES = 2;
+const WORLD_RADIUS = 2400;
+const COIN_VALUE = 10;
+
+const SKINS = [
+  { id: 'ven', label: '🇻🇪 Venezuela', colors: ['#ffcc00', '#0033ab', '#cf142b'], stars: true },
+  { id: 'col', label: '🇨🇴 Colombia', colors: ['#fcd116', '#003893', '#ce1126'] },
+  { id: 'mex', label: '🇲🇽 México', colors: ['#006847', '#ffffff', '#ce1126'] },
+  { id: 'arg', label: '🇦🇷 Argentina', colors: ['#74acdf', '#ffffff', '#74acdf'] },
+  { id: 'bra', label: '🇧🇷 Brasil', colors: ['#009c3b', '#ffdf00', '#002776'] },
+  { id: 'esp', label: '🇪🇸 España', colors: ['#aa151b', '#f1bf00', '#aa151b'] },
+  { id: 'usa', label: '🇺🇸 EE.UU.', colors: ['#b22234', '#ffffff', '#3c3b6e'] },
+  { id: 'neo1', label: '⚡ Neón Verde', colors: ['#00f5a0', '#00d9f5', '#091526'] },
+  { id: 'neo2', label: '🔥 Fuego', colors: ['#ff3b5c', '#ff9e00', '#3b0712'] },
+  { id: 'neo3', label: '🔮 Galaxia', colors: ['#a855f7', '#ec4899', '#1e1035'] }
+];
+
+const ACCESSORIES = [
+  { id: 'none', label: 'Sin accesorio' },
+  { id: 'crown', label: '👑 Corona' },
+  { id: 'glasses', label: '🕶️ Lentes' },
+  { id: 'cap', label: '🧢 Gorra' },
+  { id: 'horns', label: '😈 Cuernos' },
+  { id: 'halo', label: '😇 Aura' }
+];
+
+let selectedSkin = 'ven';
+let selectedAcc = 'crown';
+let myPlayerId = 'P_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+let myName = '';
+let requestUnsub = null;
+let hasTriggeredEntry = false;
+let isSystemBusy = false;
+
+// Presencia en tiempo real (activo mientras está dentro de la página)
+const myPresenceRef = ref(db, `presence/${myPlayerId}`);
+const connectedRef = ref(db, '.info/connected');
+
+onValue(connectedRef, async (snap) => {
+  const isConnected = !!snap.val();
+  const pill = document.getElementById('connIndicator');
+  const txt = document.getElementById('connText');
+  if (isConnected) {
+    pill.classList.remove('offline');
+    txt.textContent = 'ACTIVO';
+    await set(myPresenceRef, { online: true, since: Date.now() });
+    await onDisconnect(myPresenceRef).remove();
+  } else {
+    pill.classList.add('offline');
+    txt.textContent = 'DESACTIVADO';
+  }
+});
+
+onValue(ref(db, 'presence'), (snap) => {
+  const pres = snap.val() || {};
+  const onlineCount = Object.values(pres).filter(p => p && p.online).length;
+  isSystemBusy = onlineCount >= MAX_ACTIVE_PLAYERS;
+});
+
+const skinPicker = document.getElementById('skinPicker');
+SKINS.forEach(s => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'pick-btn' + (s.id === selectedSkin ? ' active' : '');
+  b.textContent = s.label;
+  b.onclick = () => {
+    selectedSkin = s.id;
+    document.querySelectorAll('#skinPicker .pick-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    drawPreview();
+  };
+  skinPicker.appendChild(b);
+});
+
+const accPicker = document.getElementById('accPicker');
+ACCESSORIES.forEach(a => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'pick-btn' + (a.id === selectedAcc ? ' active' : '');
+  b.textContent = a.label;
+  b.onclick = () => {
+    selectedAcc = a.id;
+    document.querySelectorAll('#accPicker .pick-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    drawPreview();
+  };
+  accPicker.appendChild(b);
+});
+
+function drawPreview() {
+  const c = document.getElementById('previewCanvas');
+  if (!c) return;
+  const pctx = c.getContext('2d');
+  pctx.clearRect(0, 0, c.width, c.height);
+  const segs = [];
+  for (let i = 0; i < 16; i++) {
+    segs.push({ x: 245 - i * 11, y: 34 + Math.sin(i * 0.45) * 6 });
+  }
+  renderDetailedSnake(pctx, segs, 15, 0, selectedSkin, selectedAcc, '');
+}
+drawPreview();
+
+window.requestEntry = async () => {
+  const rawName = document.getElementById('playerName').value.trim().replace(/\s+/g, ' ');
+  const errEl = document.getElementById('joinError');
+  const btn = document.getElementById('btnSendRequest');
+
+  if (isSystemBusy) {
+    errEl.textContent = `Sistema ocupado (${MAX_ACTIVE_PLAYERS} conexiones activas). Intenta en unos minutos.`;
+    return;
+  }
+
+  if (rawName.length < 2) {
+    errEl.textContent = 'Escribe un nombre válido (mínimo 2 letras).';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'VERIFICANDO NOMBRE...';
+  errEl.textContent = '';
+
+  try {
+    const normalized = rawName.toLowerCase();
+
+    const [reqSnap, snakesSnap, presSnap] = await Promise.all([
+      get(ref(db, 'requests')),
+      get(ref(db, 'world/snakes')),
+      get(ref(db, 'presence'))
+    ]);
+
+    const presCount = Object.values(presSnap.val() || {}).filter(p => p && p.online).length;
+    if (presCount >= MAX_ACTIVE_PLAYERS) {
+      errEl.textContent = `Sistema ocupado (${MAX_ACTIVE_PLAYERS} conexiones activas). Intenta luego.`;
+      btn.disabled = false;
+      btn.textContent = 'ENTRAR (500 Bs • 2 VIDAS)';
+      return;
+    }
+
+    const requests = reqSnap.val() || {};
+    const snakes = snakesSnap.val() || {};
+
+    const nameInRequests = Object.entries(requests).some(([id, r]) => {
+      if (id === myPlayerId || !r) return false;
+      return r.status !== 'rejected' && (r.name || '').trim().toLowerCase() === normalized;
+    });
+
+    const nameInWorld = Object.values(snakes).some(s => {
+      return s && s.alive && (s.name || '').trim().toLowerCase() === normalized;
+    });
+
+    if (nameInRequests || nameInWorld) {
+      errEl.textContent = 'Ese nombre ya está en uso o pendiente. Elige otro.';
+      btn.disabled = false;
+      btn.textContent = 'ENTRAR (500 Bs • 2 VIDAS)';
+      return;
+    }
+
+    myName = rawName;
+    const myReqRef = ref(db, `requests/${myPlayerId}`);
+    await set(myReqRef, {
+      id: myPlayerId,
+      name: myName,
+      skin: selectedSkin,
+      acc: selectedAcc,
+      status: 'pending',
+      createdAt: Date.now()
+    });
+    onDisconnect(myReqRef).remove();
+
+    document.getElementById('stepName').classList.add('hidden');
+    document.getElementById('stepWaiting').classList.remove('hidden');
+    document.getElementById('waitingNameDisplay').textContent = myName;
+
+    if (requestUnsub) requestUnsub();
+    requestUnsub = onValue(myReqRef, async (snap) => {
+      const data = snap.val();
+      if (!data) return;
+
+      if (data.status === 'approved' && !hasTriggeredEntry) {
+        hasTriggeredEntry = true;
+        if (requestUnsub) requestUnsub();
+        await remove(myReqRef);
+        await fundAndEnterWorld();
+      } else if (data.status === 'rejected') {
+        if (requestUnsub) requestUnsub();
+        await remove(myReqRef);
+        document.getElementById('stepWaiting').classList.add('hidden');
+        document.getElementById('stepName').classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'ENTRAR (500 Bs • 2 VIDAS)';
+        errEl.textContent = 'Solicitud no aprobada. Intenta nuevamente.';
+      }
+    });
+  } catch (e) {
+    errEl.textContent = 'Error de conexión. Intenta de nuevo.';
+    btn.disabled = false;
+    btn.textContent = 'ENTRAR (500 Bs • 2 VIDAS)';
+  }
+};
+
+window.copyMyName = () => {
+  navigator.clipboard.writeText(myName);
+  document.getElementById('copyNameMsg').textContent = `Nombre "${myName}" copiado.`;
+};
+
+window.cancelMyRequest = async () => {
+  if (requestUnsub) requestUnsub();
+  await remove(ref(db, `requests/${myPlayerId}`));
+  document.getElementById('stepWaiting').classList.add('hidden');
+  document.getElementById('stepName').classList.remove('hidden');
+  const btn = document.getElementById('btnSendRequest');
+  btn.disabled = false;
+  btn.textContent = 'ENTRAR (500 Bs • 2 VIDAS)';
+  document.getElementById('joinError').textContent = '';
+};
+
+async function fundAndEnterWorld() {
+  await runTransaction(ref(db, 'accounting'), (acc) => {
+    if (!acc) acc = { totalIn: 0, totalOut: 0, activePool: 0, rewardPool: 0 };
+    acc.totalIn = (Number(acc.totalIn) || 0) + 500;
+    acc.activePool = (Number(acc.activePool) || 0) + 400;
+    acc.rewardPool = (Number(acc.rewardPool) || 0) + 100;
+    return acc;
+  });
+
+  const coinUpdates = {};
+  const now = Date.now();
+  const coinsToSpawn = 40;
+  for (let i = 0; i < coinsToSpawn; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * (WORLD_RADIUS - 90);
+    const cid = `c_${now}_${myPlayerId.slice(2, 6)}_${i}`;
+    coinUpdates[cid] = {
+      x: Math.round(Math.cos(a) * r),
+      y: Math.round(Math.sin(a) * r),
+      v: COIN_VALUE
+    };
+  }
+  await update(ref(db, 'world/coins'), coinUpdates);
+
+  me.lives = INITIAL_LIVES;
+  startOpenWorld();
+}
+
+let canvas, ctx;
+let isPlaying = false;
+let sessionStartTime = Date.now();
+let remoteSnakes = {};
+let worldCoins = {};
+let particles = [];
+let syncTimer = null;
+
+let me = {
+  x: 0, y: 0, angle: 0, targetAngle: 0,
+  baseSpeed: 3.3, boostSpeed: 5.9,
+  radius: 15, length: 24, segments: [],
+  boosting: false, alive: true,
+  skin: 'ven', acc: 'crown',
+  bs: 0, lives: INITIAL_LIVES
+};
+
+function respawnSameLife() {
+  const spawnA = Math.random() * Math.PI * 2;
+  const spawnR = Math.random() * (WORLD_RADIUS * 0.55);
+  me.x = Math.cos(spawnA) * spawnR;
+  me.y = Math.sin(spawnA) * spawnR;
+  me.angle = Math.random() * Math.PI * 2;
+  me.targetAngle = me.angle;
+  me.bs = 0;
+  me.length = 24;
+  me.radius = 15;
+  me.alive = true;
+  me.segments = [];
+  for (let i = 0; i < me.length; i++) {
+    me.segments.push({ x: me.x - Math.cos(me.angle) * i * 5, y: me.y - Math.sin(me.angle) * i * 5 });
+  }
+  updateBsHUD();
+}
+function startOpenWorld() {
+  isPlaying = true;
+  sessionStartTime = Date.now();
+  document.getElementById('screenStart').classList.add('hidden');
+
+  document.getElementById('hudTop').classList.remove('hidden');
+  document.getElementById('gameCanvas').classList.remove('hidden');
+  document.getElementById('touchZone').classList.remove('hidden');
+  document.getElementById('boostBtn').classList.remove('hidden');
+
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  me.skin = selectedSkin;
+  me.acc = selectedAcc;
+  respawnSameLife();
+  setupControls();
+
+  const mySnakeRef = ref(db, `world/snakes/${myPlayerId}`);
+  onDisconnect(mySnakeRef).remove();
+
+  onValue(ref(db, 'world/snakes'), (snap) => {
+    remoteSnakes = snap.val() || {};
+    const count = Object.values(remoteSnakes).filter(s => s && s.alive).length;
+    document.getElementById('hudPlayers').textContent = Math.max(1, count);
+  });
+
+  onValue(ref(db, 'world/coins'), (snap) => {
+    worldCoins = snap.val() || {};
+  });
+
+  onValue(ref(db, 'accounting/resetAt'), (snap) => {
+    const resetTime = snap.val();
+    if (resetTime && isPlaying && me.alive && resetTime > sessionStartTime) {
+      me.alive = false;
+      isPlaying = false;
+      clearInterval(syncTimer);
+      showEndScreen(false, 'La jornada fue reiniciada desde cero por el administrador.', null);
+    }
+  });
+
+  if (syncTimer) clearInterval(syncTimer);
+
+  syncTimer = setInterval(() => {
+    if (!isPlaying || !me.alive) return;
+    const compactSegs = [];
+    for (let i = 0; i < me.segments.length; i += 2) {
+      compactSegs.push([Math.round(me.segments[i].x), Math.round(me.segments[i].y)]);
+    }
+    set(mySnakeRef, {
+      id: myPlayerId,
+      name: myName,
+      skin: me.skin,
+      acc: me.acc,
+      lives: me.lives,
+      x: Math.round(me.x),
+      y: Math.round(me.y),
+      angle: Number(me.angle.toFixed(2)),
+      radius: Math.round(me.radius),
+      bs: me.bs,
+      alive: true,
+      segs: compactSegs
+    });
+  }, 75);
+
+  requestAnimationFrame(gameLoop);
+}
+
+function resizeCanvas() {
+  if (!canvas) return;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function updateBsHUD() {
+  document.getElementById('hudBs').textContent = `${me.bs} Bs`;
+  document.getElementById('hudLives').textContent = `${me.lives}`;
+  const btn = document.getElementById('btnWithdraw');
+  if (me.bs >= 1000) {
+    btn.classList.remove('locked');
+    btn.textContent = `RETIRAR ${me.bs} BS`;
+  } else {
+    btn.classList.add('locked');
+    btn.textContent = `RETIRAR (Mín. 1000 Bs)`;
+  }
+}
+
+let joy = { active: false, startX: 0, startY: 0, currX: 0, currY: 0, id: null };
+
+function setupControls() {
+  const zone = document.getElementById('touchZone');
+  const boostBtn = document.getElementById('boostBtn');
+
+  zone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (joy.active) return;
+    const t = e.changedTouches[0];
+    joy = { active: true, startX: t.clientX, startY: t.clientY, currX: t.clientX, currY: t.clientY, id: t.identifier };
+  }, { passive: false });
+
+  zone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (let t of e.changedTouches) {
+      if (t.identifier === joy.id && me.alive) {
+        joy.currX = t.clientX;
+        joy.currY = t.clientY;
+        const dx = joy.currX - joy.startX;
+        const dy = joy.currY - joy.startY;
+        if (Math.hypot(dx, dy) > 8) me.targetAngle = Math.atan2(dy, dx);
+      }
+    }
+  }, { passive: false });
+
+  const endJoy = e => {
+    for (let t of e.changedTouches) {
+      if (t.identifier === joy.id) joy.active = false;
+    }
+  };
+  zone.addEventListener('touchend', endJoy);
+  zone.addEventListener('touchcancel', endJoy);
+
+  zone.addEventListener('mousemove', e => {
+    if (!me.alive) return;
+    me.targetAngle = Math.atan2(e.clientY - canvas.height / 2, e.clientX - canvas.width / 2);
+  });
+  zone.addEventListener('mousedown', () => { me.boosting = true; boostBtn.classList.add('active'); });
+  zone.addEventListener('mouseup', () => { me.boosting = false; boostBtn.classList.remove('active'); });
+
+  boostBtn.addEventListener('touchstart', e => { e.preventDefault(); me.boosting = true; boostBtn.classList.add('active'); }, { passive: false });
+  boostBtn.addEventListener('touchend', e => { e.preventDefault(); me.boosting = false; boostBtn.classList.remove('active'); }, { passive: false });
+}
+
+function gameLoop() {
+  if (!isPlaying) return;
+  updatePhysics();
+  renderWorld();
+  requestAnimationFrame(gameLoop);
+}
+
+const collectingCoins = new Set();
+
+function updatePhysics() {
+  if (!me.alive) return;
+
+  let diff = me.targetAngle - me.angle;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  me.angle += diff * 0.14;
+
+  const canBoost = me.boosting && me.length > 22;
+  const speed = canBoost ? me.boostSpeed : me.baseSpeed;
+  if (canBoost && Math.random() < 0.16) {
+    me.length = Math.max(22, me.length - 0.14);
+    const tail = me.segments[me.segments.length - 1];
+    particles.push({ x: tail.x, y: tail.y, life: 1, color: '#00f5a0' });
+  }
+
+  me.x += Math.cos(me.angle) * speed;
+  me.y += Math.sin(me.angle) * speed;
+
+  if (Math.hypot(me.x, me.y) + me.radius >= WORLD_RADIUS) {
+    handlePlayerDeath('Chocaste contra el límite del mundo.');
+    return;
+  }
+
+  me.segments.unshift({ x: me.x, y: me.y });
+  const targetLen = 24 + Math.min(180, Math.floor(me.bs * 0.12));
+  me.length += (targetLen - me.length) * 0.15;
+  while (me.segments.length > Math.floor(me.length)) me.segments.pop();
+  me.radius = Math.min(30, 14 + me.bs * 0.008);
+
+  for (const cid in worldCoins) {
+    if (collectingCoins.has(cid)) continue;
+    const c = worldCoins[cid];
+    if (!c) continue;
+    if (Math.hypot(me.x - c.x, me.y - c.y) < me.radius + 16) {
+      collectingCoins.add(cid);
+      delete worldCoins[cid];
+      claimCoin(cid, c.v || COIN_VALUE);
+    }
+  }
+
+  for (const id in remoteSnakes) {
+    if (id === myPlayerId) continue;
+    const other = remoteSnakes[id];
+    if (!other || !other.alive) continue;
+
+    if (Math.hypot(me.x - other.x, me.y - other.y) < (me.radius + (other.radius || 15)) * 0.84) {
+      handlePlayerDeath(`Choque frontal con ${other.name}`);
+      return;
+    }
+
+    if (other.segs && Array.isArray(other.segs)) {
+      for (let i = 1; i < other.segs.length; i++) {
+        const seg = other.segs[i];
+        if (Math.hypot(me.x - seg[0], me.y - seg[1]) < me.radius + (other.radius || 15) * 0.76) {
+          handlePlayerDeath(`Te estrellaste contra ${other.name}`);
+          return;
+        }
+      }
+    }
+  }
+}
+
+async function claimCoin(cid, val) {
+  try {
+    const coinRef = ref(db, `world/coins/${cid}`);
+    const tx = await runTransaction(coinRef, (curr) => {
+      if (!curr) return null;
+      return null;
+    });
+    if (tx.committed) {
+      me.bs += Number(val) || COIN_VALUE;
+      updateBsHUD();
+      particles.push({ x: me.x, y: me.y, life: 1, color: '#ffd700' });
+    }
+  } finally {
+    collectingCoins.delete(cid);
+  }
+}
+
+async function dropCurrentCoins() {
+  if (me.bs <= 0) return;
+  const dropUpdates = {};
+  const now = Date.now();
+  const numCoins = Math.floor(me.bs / COIN_VALUE);
+  const remainder = me.bs % COIN_VALUE;
+
+  for (let i = 0; i < numCoins; i++) {
+    const seg = me.segments[i % me.segments.length] || { x: me.x, y: me.y };
+    const jitterA = Math.random() * Math.PI * 2;
+    const jitterR = Math.random() * 28;
+    const cid = `drop_${now}_${myPlayerId.slice(2, 6)}_${i}`;
+    dropUpdates[cid] = {
+      x: Math.round(seg.x + Math.cos(jitterA) * jitterR),
+      y: Math.round(seg.y + Math.sin(jitterA) * jitterR),
+      v: COIN_VALUE
+    };
+  }
+
+  if (remainder > 0) {
+    const cid = `drop_${now}_${myPlayerId.slice(2, 6)}_rem`;
+    dropUpdates[cid] = {
+      x: Math.round(me.x),
+      y: Math.round(me.y),
+      v: remainder
+    };
+  }
+
+  await update(ref(db, 'world/coins'), dropUpdates);
+}
+
+async function handlePlayerDeath(reason) {
+  if (!me.alive) return;
+  me.alive = false;
+
+  const lostBs = me.bs;
+  await dropCurrentCoins();
+  me.lives -= 1;
+
+  if (me.lives > 0) {
+    // Aún le queda 1 vida: reaparece en el mundo con 0 Bs y 1 vida restante
+    respawnSameLife();
+    particles.push({ x: me.x, y: me.y, life: 1, color: '#00f5a0' });
+    return;
+  }
+
+  // Perdió sus 2 vidas: sale del juego y su nombre queda libre para reingreso
+  isPlaying = false;
+  clearInterval(syncTimer);
+  await Promise.all([
+    remove(ref(db, `world/snakes/${myPlayerId}`)),
+    remove(ref(db, `requests/${myPlayerId}`))
+  ]);
+
+  showEndScreen(false, `${reason} Perdiste tus 2 vidas y ${lostBs} Bs recolectados. Debes volver a ingresar para jugar.`, null);
+}
+
+window.withdrawNow = async () => {
+  if (!me.alive || me.bs < 1000) return;
+
+  const btn = document.getElementById('btnWithdraw');
+  btn.disabled = true;
+  btn.textContent = 'PROCESANDO RETIRO...';
+
+  me.alive = false;
+  isPlaying = false;
+  clearInterval(syncTimer);
+
+  const amountWon = me.bs;
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let randPart = '';
+  for (let i = 0; i < 6; i++) randPart += chars.charAt(Math.floor(Math.random() * chars.length));
+  const withdrawCode = `RET-${randPart}`;
+
+  await Promise.all([ 
+    remove(ref(db, `world/snakes/${myPlayerId}`)),
+    remove(ref(db, `requests/${myPlayerId}`))
+  ]); 
+
+  await runTransaction(ref(db, 'accounting'), (acc) => {
+    if (!acc) acc = { totalIn: 0, totalOut: 0, activePool: 0, rewardPool: 0 };
+    acc.totalOut = (Number(acc.totalOut) || 0) + amountWon;
+    acc.activePool = Math.max(0, (Number(acc.activePool) || 0) - amountWon);
+    return acc;
+  });
+
+  await set(ref(db, `withdrawals/${withdrawCode}`), {
+    code: withdrawCode,
+    playerId: myPlayerId,
+    playerName: myName,
+    amount: amountWon,
+    verified: false,
+    createdAt: Date.now()
+  });
+
+  showEndScreen(true, `Retiro exitoso por ${amountWon} Bs. Copia este código y pásalo para cobrar:`, withdrawCode);
+};
+
+function showEndScreen(isCashout, msg, code) {
+  document.getElementById('hudTop').classList.add('hidden');
+  document.getElementById('gameCanvas').classList.add('hidden');
+  document.getElementById('touchZone').classList.add('hidden');
+  document.getElementById('boostBtn').classList.add('hidden');
+  document.getElementById('screenEnd').classList.remove('hidden');
+
+  const title = document.getElementById('endTitle');
+  title.textContent = isCashout ? '¡RETIRO LISTO!' : '¡SIN VIDAS!';
+  title.style.background = isCashout ? 'linear-gradient(90deg, #ffd700, #00f5a0)' : 'linear-gradient(90deg, #ff3b5c, #ff9e00)';
+  title.style.webkitBackgroundClip = 'text';
+
+  document.getElementById('endSubtitle').textContent = msg;
+
+  if (isCashout && code) {
+    document.getElementById('withdrawBox').classList.remove('hidden');
+    document.getElementById('withdrawCodeText').textContent = code;
+  } else {
+    document.getElementById('withdrawBox').classList.add('hidden');
+  }
+}
+
+window.copyWithdrawCode = () => {
+  const code = document.getElementById('withdrawCodeText').textContent;
+  navigator.clipboard.writeText(code);
+  document.getElementById('copyFeedback').textContent = '¡Código copiado! Envíalo para cobrar.';
+};
+
+function renderWorld() {
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.translate(w / 2 - me.x, h / 2 - me.y);
+
+  const grid = 90;
+  ctx.strokeStyle = 'rgba(0, 217, 245, 0.05)';
+  ctx.lineWidth = 1.5;
+  const sx = Math.floor((me.x - w / 2) / grid) * grid;
+  const sy = Math.floor((me.y - h / 2) / grid) * grid;
+  for (let x = sx; x < me.x + w / 2 + grid; x += grid) {
+    ctx.beginPath(); ctx.moveTo(x, me.y - h / 2); ctx.lineTo(x, me.y + h / 2); ctx.stroke();
+  }
+  for (let y = sy; y < me.y + h / 2 + grid; y += grid) {
+    ctx.beginPath(); ctx.moveTo(me.x - w / 2, y); ctx.lineTo(me.x + w / 2, y); ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD_RADIUS, 0, Math.PI * 2);
+  ctx.strokeStyle = '#ff3b5c';
+  ctx.lineWidth = 14;
+  ctx.stroke();
+
+  const viewMargin = Math.max(w, h) * 0.65;
+  const pulse = Math.sin(Date.now() * 0.006) * 1.4;
+  for (const cid in worldCoins) {
+    const c = worldCoins[cid];
+    if (!c) continue;
+    if (Math.abs(c.x - me.x) > viewMargin || Math.abs(c.y - me.y) > viewMargin) continue;
+
+    const r = 11.5 + pulse;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd700';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#b45309';
+    ctx.stroke();
+
+    ctx.fillStyle = '#451a03';
+    ctx.font = '900 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(c.v || COIN_VALUE), c.x, c.y + 0.5);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= 0.05;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 5 * p.life, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  for (const id in remoteSnakes) {
+    if (id === myPlayerId) continue;
+    const s = remoteSnakes[id];
+    if (!s || !s.alive || !s.segs) continue;
+    const pts = s.segs.map(pt => ({ x: pt[0], y: pt[1] }));
+    renderDetailedSnake(ctx, pts, s.radius || 15, s.angle || 0, s.skin || 'neo1', s.acc || 'none', `${s.name} (${s.bs || 0} Bs)`);
+  }
+
+  if (me.alive) {
+    renderDetailedSnake(ctx, me.segments, me.radius, me.angle, me.skin, me.acc, `${myName} (${me.bs} Bs)`);
+  }
+
+  ctx.restore();
+
+  if (joy.active) {
+    ctx.beginPath();
+    ctx.arc(joy.startX, joy.startY, 46, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const dx = joy.currX - joy.startX;
+    const dy = joy.currY - joy.startY;
+    const dist = Math.min(40, Math.hypot(dx, dy));
+    const ang = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.arc(joy.startX + Math.cos(ang) * dist, joy.startY + Math.sin(ang) * dist, 20, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 245, 160, 0.6)';
+    ctx.fill();
+  }
+
+  drawMinimap();
+}
+
+function renderDetailedSnake(c, segs, radius, angle, skinId, accId, label) {
+  if (!segs || segs.length === 0) return;
+  const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
+  const cols = skin.colors;
+
+  c.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  for (let i = segs.length - 1; i >= 0; i -= 2) {
+    const seg = segs[i];
+    const r = radius * (1 - (i / (segs.length + 12)) * 0.42);
+    c.beginPath();
+    c.arc(seg.x + 6, seg.y + 9, r, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  const total = segs.length;
+  for (let i = total - 1; i >= 0; i--) {
+    const seg = segs[i];
+    const ratio = 1 - (i / (total + 12)) * 0.42;
+    const r = radius * ratio;
+    const bandIdx = Math.min(cols.length - 1, Math.floor((i / total) * cols.length));
+    const baseColor = cols[bandIdx];
+
+    const grad = c.createRadialGradient(seg.x - r * 0.3, seg.y - r * 0.35, r * 0.1, seg.x, seg.y, r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.25, baseColor);
+    grad.addColorStop(1, '#090d16');
+
+    c.beginPath();
+    c.arc(seg.x, seg.y, r, 0, Math.PI * 2);
+    c.fillStyle = grad;
+    c.fill();
+
+    if (skin.stars && bandIdx === 1 && i % 3 === 0) {
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(seg.x, seg.y, 2.2, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  const head = segs[0];
+
+  if (accId === 'halo') {
+    c.save();
+    c.translate(head.x, head.y);
+    c.rotate(angle);
+    c.strokeStyle = '#ffd700';
+    c.lineWidth = 3;
+    c.shadowBlur = 12;
+    c.shadowColor = '#ffd700';
+    c.beginPath();
+    c.ellipse(-radius * 0.4, 0, radius * 0.45, radius * 0.85, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+
+  for (let side of [-1, 1]) {
+    const ex = head.x + Math.cos(angle + 0.55 * side) * (radius * 0.5);
+    const ey = head.y + Math.sin(angle + 0.55 * side) * (radius * 0.5);
+    c.beginPath(); c.arc(ex, ey, radius * 0.3, 0, Math.PI * 2); c.fillStyle = '#ffffff'; c.fill();
+    c.beginPath(); c.arc(ex + Math.cos(angle) * 2, ey + Math.sin(angle) * 2, radius * 0.15, 0, Math.PI * 2); c.fillStyle = '#050811'; c.fill();
+  }
+
+  c.save();
+  c.translate(head.x, head.y);
+  c.rotate(angle);
+
+  if (accId === 'glasses') {
+    c.fillStyle = '#090d16';
+    c.strokeStyle = '#00f5a0';
+    c.lineWidth = 1.5;
+    c.fillRect(radius * 0.15, -radius * 0.72, radius * 0.48, radius * 0.62);
+    c.strokeRect(radius * 0.15, -radius * 0.72, radius * 0.48, radius * 0.62);
+    c.fillRect(radius * 0.15, radius * 0.1, radius * 0.48, radius * 0.62);
+    c.strokeRect(radius * 0.15, radius * 0.1, radius * 0.48, radius * 0.62);
+  } else if (accId === 'crown') {
+    c.fillStyle = '#ffd700';
+    c.strokeStyle = '#b45309';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(-radius * 0.4, -radius * 0.55);
+    c.lineTo(-radius * 0.1, -radius * 0.25);
+    c.lineTo(-radius * 0.45, 0);
+    c.lineTo(-radius * 0.1, radius * 0.25);
+    c.lineTo(-radius * 0.4, radius * 0.55);
+    c.lineTo(-radius * 0.75, radius * 0.4);
+    c.lineTo(-radius * 0.75, -radius * 0.4);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (accId === 'cap') {
+    c.fillStyle = '#ef4444';
+    c.beginPath();
+    c.arc(-radius * 0.15, 0, radius * 0.75, Math.PI * 0.5, Math.PI * 1.5);
+    c.fill();
+    c.fillStyle = '#1e293b';
+    c.fillRect(0, -radius * 0.55, radius * 0.75, radius * 1.1);
+  } else if (accId === 'horns') {
+    c.fillStyle = '#dc2626';
+    for (let s of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(-radius * 0.2, s * radius * 0.55);
+      c.quadraticCurveTo(radius * 0.2, s * radius * 1.25, radius * 0.55, s * radius * 0.95);
+      c.lineTo(0, s * radius * 0.35);
+      c.fill();
+    }
+  }
+  c.restore();
+
+  if (label) {
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 13px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.fillText(label, head.x, head.y - radius - 12);
+  }
+}
+
+function drawMinimap() {
+  const size = 86, pad = 14;
+  const cx = pad + size / 2, cy = 96 + size / 2;
+  ctx.fillStyle = 'rgba(11, 16, 27, 0.78)';
+  ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  for (const id in remoteSnakes) {
+    const s = remoteSnakes[id];
+    if (!s || !s.alive) continue;
+    const mx = cx + (s.x / WORLD_RADIUS) * (size / 2 - 5);
+    const my = cy + (s.y / WORLD_RADIUS) * (size / 2 - 5);
+    ctx.fillStyle = id === myPlayerId ? '#00f5a0' : '#ff3b5c';
+    ctx.beginPath(); ctx.arc(mx, my, id === myPlayerId ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+}
+</script>
+</body>
+</html> 
